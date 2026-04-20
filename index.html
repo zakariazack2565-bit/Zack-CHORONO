@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZACK-CHRONO | Extended Global Directory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #020617; color: #f8fafc; min-height: 100vh; }
+        .clock-font { font-family: 'JetBrains Mono', monospace; }
+        .glass-card { 
+            background: rgba(15, 23, 42, 0.4); 
+            backdrop-filter: blur(12px); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover { 
+            background: rgba(30, 41, 59, 0.7);
+            border-color: #6366f1;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.3);
+        }
+        .hidden-card { display: none; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div>
+                <h1 class="text-4xl font-black tracking-tighter text-indigo-400">ZACK-CHRONO</h1>
+                <p class="text-slate-500 text-sm font-medium">Monitoring 55+ Global Time Nodes</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
+                <div class="relative flex-grow sm:w-80">
+                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"></i>
+                    <input type="text" id="search-input" placeholder="Search city, country, or region..." onkeyup="filterClocks()"
+                        class="w-full bg-slate-900 border border-slate-800 rounded-2xl py-3 pl-11 pr-4 focus:outline-none focus:border-indigo-500 transition-all text-sm">
+                </div>
+                <button onclick="toggleFormat()" id="format-btn" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
+                    Format: 24H
+                </button>
+            </div>
+        </header>
+
+        <div id="clock-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </div>
+
+    <script>
+        let is24Hour = true;
+        const cities = [
+            // --- SOUTH ASIA ---
+            { name: 'Dhaka', country: 'Bangladesh', zone: 'Asia/Dhaka', region: 'South Asia' },
+            { name: 'New Delhi', country: 'India', zone: 'Asia/Kolkata', region: 'South Asia' },
+            { name: 'Islamabad', country: 'Pakistan', zone: 'Asia/Karachi', region: 'South Asia' },
+            { name: 'Colombo', country: 'Sri Lanka', zone: 'Asia/Colombo', region: 'South Asia' },
+            { name: 'Kathmandu', country: 'Nepal', zone: 'Asia/Kathmandu', region: 'South Asia' },
+            { name: 'Thimphu', country: 'Bhutan', zone: 'Asia/Thimphu', region: 'South Asia' },
+            { name: 'Male', country: 'Maldives', zone: 'Indian/Maldives', region: 'South Asia' },
+
+            // --- ASIA (Full) ---
+            { name: 'Tokyo', country: 'Japan', zone: 'Asia/Tokyo', region: 'East Asia' },
+            { name: 'Beijing', country: 'China', zone: 'Asia/Shanghai', region: 'East Asia' },
+            { name: 'Seoul', country: 'South Korea', zone: 'Asia/Seoul', region: 'East Asia' },
+            { name: 'Singapore', country: 'Singapore', zone: 'Asia/Singapore', region: 'SE Asia' },
+            { name: 'Bangkok', country: 'Thailand', zone: 'Asia/Bangkok', region: 'SE Asia' },
+            { name: 'Jakarta', country: 'Indonesia', zone: 'Asia/Jakarta', region: 'SE Asia' },
+            { name: 'Kuala Lumpur', country: 'Malaysia', zone: 'Asia/Kuala_Lumpur', region: 'SE Asia' },
+            { name: 'Manila', country: 'Philippines', zone: 'Asia/Manila', region: 'SE Asia' },
+            { name: 'Hanoi', country: 'Vietnam', zone: 'Asia/Ho_Chi_Minh', region: 'SE Asia' },
+            { name: 'Taipei', country: 'Taiwan', zone: 'Asia/Taipei', region: 'East Asia' },
+            { name: 'Hong Kong', country: 'Hong Kong', zone: 'Asia/Hong_Kong', region: 'East Asia' },
+            { name: 'Ulaanbaatar', country: 'Mongolia', zone: 'Asia/Ulaanbaatar', region: 'East Asia' },
+            { name: 'Astana', country: 'Kazakhstan', zone: 'Asia/Almaty', region: 'Central Asia' },
+            { name: 'Tashkent', country: 'Uzbekistan', zone: 'Asia/Tashkent', region: 'Central Asia' },
+            { name: 'Bishkek', country: 'Kyrgyzstan', zone: 'Asia/Bishkek', region: 'Central Asia' },
+            { name: 'Dushanbe', country: 'Tajikistan', zone: 'Asia/Dushanbe', region: 'Central Asia' },
+            { name: 'Ashgabat', country: 'Turkmenistan', zone: 'Asia/Ashgabat', region: 'Central Asia' },
+            { name: 'Kabul', country: 'Afghanistan', zone: 'Asia/Kabul', region: 'South Asia' },
+            { name: 'Tehran', country: 'Iran', zone: 'Asia/Tehran', region: 'West Asia' },
+            { name: 'Baghdad', country: 'Iraq', zone: 'Asia/Baghdad', region: 'West Asia' },
+            { name: 'Kuwait City', country: 'Kuwait', zone: 'Asia/Kuwait', region: 'West Asia' },
+            { name: 'Doha', country: 'Qatar', zone: 'Asia/Qatar', region: 'West Asia' },
+            { name: 'Muscat', country: 'Oman', zone: 'Asia/Muscat', region: 'West Asia' },
+            { name: 'Manama', country: 'Bahrain', zone: 'Asia/Bahrain', region: 'West Asia' },
+            { name: 'Amman', country: 'Jordan', zone: 'Asia/Amman', region: 'West Asia' },
+            { name: 'Beirut', country: 'Lebanon', zone: 'Asia/Beirut', region: 'West Asia' },
+            { name: 'Ankara', country: 'Turkey', zone: 'Europe/Istanbul', region: 'West Asia' },
+
+            // --- ITALY & EUROPE ---
+            { name: 'Rome', country: 'Italy', zone: 'Europe/Rome', region: 'Europe' },
+            { name: 'Vatican City', country: 'Vatican', zone: 'Europe/Vatican', region: 'Europe' },
+            { name: 'San Marino', country: 'San Marino', zone: 'Europe/San_Marino', region: 'Europe' },
+            { name: 'Bern', country: 'Switzerland', zone: 'Europe/Zurich', region: 'Europe' },
+            { name: 'Vienna', country: 'Austria', zone: 'Europe/Vienna', region: 'Europe' },
+            { name: 'Ljubljana', country: 'Slovenia', zone: 'Europe/Ljubljana', region: 'Europe' },
+            { name: 'Monaco', country: 'Monaco', zone: 'Europe/Monaco', region: 'Europe' },
+            { name: 'Paris', country: 'France', zone: 'Europe/Paris', region: 'Europe' },
+            { name: 'Berlin', country: 'Germany', zone: 'Europe/Berlin', region: 'Europe' },
+            { name: 'Brussels', country: 'Belgium', zone: 'Europe/Brussels', region: 'Europe' },
+            { name: 'Amsterdam', country: 'Netherlands', zone: 'Europe/Amsterdam', region: 'Europe' },
+            { name: 'Luxembourg', country: 'Luxembourg', zone: 'Europe/Luxembourg', region: 'Europe' },
+            { name: 'Prague', country: 'Czech Republic', zone: 'Europe/Prague', region: 'Europe' },
+            { name: 'Bratislava', country: 'Slovakia', zone: 'Europe/Bratislava', region: 'Europe' },
+            { name: 'Budapest', country: 'Hungary', zone: 'Europe/Budapest', region: 'Europe' },
+            { name: 'Warsaw', country: 'Poland', zone: 'Europe/Warsaw', region: 'Europe' },
+            { name: 'Copenhagen', country: 'Denmark', zone: 'Europe/Copenhagen', region: 'Europe' },
+            { name: 'Oslo', country: 'Norway', zone: 'Europe/Oslo', region: 'Europe' },
+            { name: 'Stockholm', country: 'Sweden', zone: 'Europe/Stockholm', region: 'Europe' },
+            { name: 'Helsinki', country: 'Finland', zone: 'Europe/Helsinki', region: 'Europe' },
+            { name: 'Lisbon', country: 'Portugal', zone: 'Europe/Lisbon', region: 'Europe' },
+            { name: 'Madrid', country: 'Spain', zone: 'Europe/Madrid', region: 'Europe' },
+            { name: 'London', country: 'United Kingdom', zone: 'Europe/London', region: 'Europe' }
+        ];
+
+        function initGrid() {
+            const grid = document.getElementById('clock-grid');
+            grid.innerHTML = cities.map((city, i) => `
+                <div class="glass-card p-6 rounded-3xl city-card" data-search="${city.name} ${city.country} ${city.region}">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] uppercase font-black text-indigo-500/60 tracking-widest">${city.region}</span>
+                        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                    </div>
+                    <div class="mb-4">
+                        <h3 class="text-xl font-bold text-white truncate">${city.name}</h3>
+                        <p class="text-xs text-slate-400 font-semibold">${city.country}</p>
+                    </div>
+                    <div id="time-${i}" class="clock-font text-3xl font-bold text-slate-100 tracking-tight">--:--:--</div>
+                    <div id="date-${i}" class="text-[10px] text-slate-500 mt-2 uppercase font-bold tracking-tighter">---</div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleFormat() {
+            is24Hour = !is24Hour;
+            document.getElementById('format-btn').innerText = is24Hour ? "Format: 24H" : "Format: 12H";
+            updateTime();
+        }
+
+        function filterClocks() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            document.querySelectorAll('.city-card').forEach(card => {
+                card.classList.toggle('hidden-card', !card.getAttribute('data-search').toLowerCase().includes(query));
+            });
+        }
+
+        function updateTime() {
+            const now = new Date();
+            cities.forEach((city, i) => {
+                const timeEl = document.getElementById(`time-${i}`);
+                const dateEl = document.getElementById(`date-${i}`);
+                if (!timeEl) return;
+                try {
+                    timeEl.innerText = new Intl.DateTimeFormat('en-US', { timeZone: city.zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: !is24Hour }).format(now);
+                    dateEl.innerText = new Intl.DateTimeFormat('en-US', { timeZone: city.zone, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
+                } catch (e) { timeEl.innerText = "Error"; }
+            });
+        }
+
+        initGrid();
+        setInterval(updateTime, 1000);
+        updateTime();
+    </script>
+</body>
+</html>
